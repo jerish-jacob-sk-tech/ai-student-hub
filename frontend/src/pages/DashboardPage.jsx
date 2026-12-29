@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertCircle,
+  Bell,
   BookOpen,
   Bot,
   Briefcase,
@@ -17,9 +18,11 @@ import {
   Moon,
   RefreshCw,
   Save,
+  Search,
   Settings,
   Sun,
   User,
+  Users,
   XCircle,
 } from 'lucide-react';
 import AiAssistant from '../components/AiAssistant';
@@ -55,6 +58,8 @@ export default function DashboardPage() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [quickSearch, setQuickSearch] = useState('');
   const [theme, setTheme] = useState(() => localStorage.getItem('ash_theme') || 'dark');
 
   const toggleTheme = () => {
@@ -159,60 +164,95 @@ export default function DashboardPage() {
         onLogout={signOut}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
         userEmail={displayEmail}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-800/80 bg-slate-950/90 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col pb-14 lg:pb-0">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-3 sm:px-5">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
-              aria-label="Open menu"
+              onClick={() => {
+                if (window.innerWidth < 1024) setSidebarOpen(true);
+                else setSidebarCollapsed((c) => !c);
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-800"
+              aria-label="Toggle navigation"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-base font-semibold text-white sm:text-lg">
+            <h1 className="truncate text-sm font-semibold text-white sm:text-base">
               {currentNav?.label || 'Dashboard'}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="relative hidden max-w-md flex-1 md:block">
+            <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={quickSearch}
+              onChange={(e) => setQuickSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && quickSearch.trim()) {
+                  const q = quickSearch.toLowerCase();
+                  const hit = NAV_ITEMS.find((n) => n.label.toLowerCase().includes(q));
+                  if (hit) setActiveTab(hit.id);
+                }
+              }}
+              placeholder="Search tools, courses, discussions..."
+              className="w-full rounded-full border border-slate-700 bg-slate-950/60 py-1.5 pl-10 pr-4 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900/80 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-800"
               title={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
               aria-label="Toggle theme"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
+              {theme === 'dark' ? <Sun className="h-[18px] w-[18px] text-amber-400" /> : <Moon className="h-[18px] w-[18px] text-indigo-400" />}
             </button>
 
-            <div className="flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs">
-              <Activity className="h-3.5 w-3.5 text-indigo-400" />
+            <button
+              type="button"
+              onClick={() => setActiveTab('notifications')}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-800"
+              title="Notifications"
+              aria-label="Open notifications"
+            >
+              <Bell className="h-[18px] w-[18px]" />
+            </button>
+
+            <div className="hidden items-center gap-1.5 rounded-full border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-[11px] sm:flex">
               {health.status === 'ok' ? (
                 <span className="flex items-center gap-1 text-emerald-400">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">API Online</span>
+                  Online
                 </span>
               ) : health.status === 'error' ? (
                 <span className="flex items-center gap-1 text-rose-400">
                   <XCircle className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">API Offline</span>
+                  Offline
                 </span>
               ) : (
-                <span className="text-slate-400">Checking...</span>
+                <span className="text-slate-400">...</span>
               )}
             </div>
 
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/15 text-xs font-semibold uppercase text-indigo-300 transition hover:bg-indigo-500/25"
+              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-indigo-600 text-xs font-semibold uppercase text-white transition hover:opacity-90"
               title="Open Profile"
             >
-              {displayName.slice(0, 2)}
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+              ) : (
+                displayName.slice(0, 2)
+              )}
             </button>
           </div>
         </header>
@@ -251,6 +291,30 @@ export default function DashboardPage() {
                   <span>{summaryError}</span>
                 </div>
               )}
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'assistant', label: 'AI Assistant', icon: Bot },
+                  { id: 'materials', label: 'Upload PDF', icon: FileText },
+                  { id: 'quizzes', label: 'Quiz Generator', icon: HelpCircle },
+                  { id: 'community', label: 'Community', icon: Users },
+                  { id: 'coding', label: 'Coding Lab', icon: Code2 },
+                  { id: 'planner', label: 'Planner', icon: Calendar },
+                ].map((chip) => {
+                  const Icon = chip.icon;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setActiveTab(chip.id)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-indigo-500/40 hover:text-indigo-400"
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
 
               <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
