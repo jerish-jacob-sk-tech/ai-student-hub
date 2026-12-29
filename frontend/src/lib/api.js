@@ -122,7 +122,11 @@ export function uploadPdfDocument(accessToken, file, onProgress) {
       }
     };
 
-    xhr.onerror = () => reject(new Error('Network error while uploading PDF.'));
+    xhr.timeout = 60000;
+    xhr.ontimeout = () =>
+      reject(new Error('Upload timed out while processing the PDF. Try a smaller PDF (under 4 MB) or a text-based PDF.'));
+    xhr.onerror = () =>
+      reject(new Error('Upload failed (file may exceed Vercel’s 4 MB serverless limit or processing timed out). Try a smaller PDF.'));
 
     const formData = new FormData();
     formData.append('file', file);

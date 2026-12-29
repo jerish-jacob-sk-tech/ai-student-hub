@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { deleteDocument, listDocuments, queryDocuments, uploadPdfDocument } from '../lib/api';
 
-const MAX_SIZE_MB = 10;
+const MAX_SIZE_MB = 4;
 
 function formatBytes(bytes) {
   if (!bytes) return '0 KB';
