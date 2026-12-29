@@ -95,6 +95,13 @@ export async function listDocuments(accessToken) {
   return data;
 }
 
+export async function processUploadedPdf(accessToken, payload) {
+  return authJsonRequest('/api/v1/documents/process', accessToken, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function uploadPdfDocument(accessToken, file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();

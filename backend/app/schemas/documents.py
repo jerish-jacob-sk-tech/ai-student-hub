@@ -6,6 +6,13 @@ from pydantic import BaseModel, Field, field_validator
 from app.schemas.ai import ChatMessage
 
 
+class DocumentProcessRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    file_name: str = Field(..., min_length=1, max_length=160)
+    storage_path: str = Field(..., min_length=3, max_length=300)
+    file_size: int = Field(default=0, ge=0)
+
+
 class DocumentResponse(BaseModel):
     id: str
     user_id: str

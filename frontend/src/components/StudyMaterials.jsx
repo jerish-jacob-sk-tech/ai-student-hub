@@ -12,9 +12,16 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
-import { deleteDocument, listDocuments, queryDocuments, uploadPdfDocument } from '../lib/api';
+import {
+  deleteDocument,
+  listDocuments,
+  processUploadedPdf,
+  queryDocuments,
+  uploadPdfDocument,
+} from '../lib/api';
+import { supabase } from '../lib/supabase';
 
-const MAX_SIZE_MB = 4;
+const MAX_SIZE_MB = 10;
 
 function formatBytes(bytes) {
   if (!bytes) return '0 KB';
@@ -93,11 +100,32 @@ export default function StudyMaterials({ accessToken }) {
     }
 
     setUploading(true);
-    setUploadProgress(5);
+    setUploadProgress(10);
     try {
-      const created = await uploadPdfDocument(accessToken, file, (pct) => {
-        setUploadProgress(pct);
-      });
+      let created;
+      if (supabase) {
+        const { data: authData } = await supabase.auth.getUser();
+        const userId = authData?.user?.id;
+        if (!userId) throw new Error('You must be signed in to upload PDFs.');
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+        const storagePath = `${userId}/${Date.now()}_${safeName}`;
+        const { error: storageErr } = await supabase.storage
+          .from('study-materials')
+          .upload(storagePath, file, { contentType: 'application/pdf', upsert: false });
+        if (storageErr) throw new Error(`Storage upload failed: ${storageErr.message}`);
+        setUploadProgress(100);
+        const title = file.name.replace(/\.pdf$/i, '').replace(/_/g, ' ').trim() || 'Untitled PDF';
+        created = await processUploadedPdf(accessToken, {
+          title,
+          file_name: safeName,
+          storage_path: storagePath,
+          file_size: file.size,
+        });
+      } else {
+        created = await uploadPdfDocument(accessToken, file, (pct) => {
+          setUploadProgress(pct);
+        });
+      }
       setDocuments((prev) => [created, ...prev]);
       if (created.status === 'completed') {
         setSelectedIds((prev) => (prev.includes(created.id) ? prev : [...prev, created.id]));

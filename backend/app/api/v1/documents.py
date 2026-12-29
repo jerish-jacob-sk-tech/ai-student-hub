@@ -8,6 +8,7 @@ from app.core.auth import AuthenticatedUser, get_current_user
 from app.core.config import get_settings
 from app.core.supabase import get_supabase_user_client
 from app.schemas.documents import (
+    DocumentProcessRequest,
     DocumentResponse,
     RagQueryRequest,
     RagQueryResponse,
@@ -46,6 +47,99 @@ def list_documents(
         .execute()
     )
     return [DocumentResponse(**row) for row in (result.data or [])]
+
+
+@router.post("/process", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
+def process_uploaded_pdf(
+    payload: DocumentProcessRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> DocumentResponse:
+    """Process a PDF already uploaded directly to Supabase Storage (supports up to 10 MB on Vercel)."""
+    settings = get_settings()
+    if not payload.storage_path.startswith(f"{current_user.id}/"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied to this storage path.",
+        )
+
+    max_bytes = settings.MAX_PDF_SIZE_MB * 1024 * 1024
+    if payload.file_size > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"PDF exceeds the maximum allowed size of {settings.MAX_PDF_SIZE_MB} MB.",
+        )
+
+    doc_id = str(uuid.uuid4())
+    safe_name = _sanitize_filename(payload.file_name)
+    client = get_supabase_user_client(current_user.access_token)
+
+    try:
+        pdf_bytes = client.storage.from_(settings.SUPABASE_STORAGE_BUCKET).download(payload.storage_path)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to download PDF from Supabase Storage: {exc}",
+        ) from exc
+
+    if not pdf_bytes or not pdf_bytes.startswith(b"%PDF"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or empty PDF file.",
+        )
+
+    doc_row = {
+        "id": doc_id,
+        "user_id": current_user.id,
+        "title": payload.title.strip() or "Untitled PDF",
+        "file_name": safe_name,
+        "storage_path": payload.storage_path,
+        "file_size": len(pdf_bytes),
+        "mime_type": "application/pdf",
+        "page_count": 0,
+        "status": "processing",
+        "error_message": "",
+    }
+    insert_res = client.table("documents").insert(doc_row).execute()
+    created = (insert_res.data or [doc_row])[0]
+
+    try:
+        pages = extract_pdf_pages(pdf_bytes)
+        if not pages:
+            raise ValueError("No readable text found in this PDF (it may be scanned or image-only).")
+
+        chunks = chunk_pages(pages)
+        embeddings = generate_embeddings([c["content"] for c in chunks])
+
+        chunk_rows: list[dict[str, Any]] = []
+        for chunk, emb in zip(chunks, embeddings, strict=True):
+            chunk_rows.append(
+                {
+                    "document_id": doc_id,
+                    "user_id": current_user.id,
+                    "chunk_index": chunk["chunk_index"],
+                    "page_number": chunk["page_number"],
+                    "content": chunk["content"],
+                    "embedding": emb,
+                }
+            )
+
+        for i in range(0, len(chunk_rows), 50):
+            client.table("document_chunks").insert(chunk_rows[i : i + 50]).execute()
+
+        update_res = (
+            client.table("documents")
+            .update({"status": "completed", "page_count": len(pages), "error_message": ""})
+            .eq("id", doc_id)
+            .eq("user_id", current_user.id)
+            .execute()
+        )
+        return DocumentResponse(**(update_res.data or [{**created, "status": "completed", "page_count": len(pages)}])[0])
+    except Exception as exc:
+        error_msg = str(exc)[:400]
+        client.table("documents").update(
+            {"status": "failed", "error_message": error_msg}
+        ).eq("id", doc_id).eq("user_id", current_user.id).execute()
+        return DocumentResponse(**{**created, "status": "failed", "error_message": error_msg})
 
 
 @router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
