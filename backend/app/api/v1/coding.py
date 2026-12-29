@@ -110,7 +110,7 @@ def run_code_sandbox(
     try:
         if "wandbox.org" in sandbox_url:
             wandbox_compilers = {
-                "python": "cpython-3.12.7",
+                "python": "cpython-head",
                 "java": "openjdk-jdk-22+36",
                 "c": "gcc-head-c",
                 "cpp": "gcc-head",
@@ -118,7 +118,7 @@ def run_code_sandbox(
             resp = httpx.post(
                 sandbox_url,
                 json={
-                    "compiler": wandbox_compilers.get(payload.language, "cpython-3.12.7"),
+                    "compiler": wandbox_compilers.get(payload.language, "cpython-head"),
                     "code": payload.code,
                     "stdin": problem["sample_input"],
                 },
