@@ -25,6 +25,9 @@ def get_supabase_user_client(access_token: str) -> Client:
     url, anon_key = _require_supabase_anon_config()
     client = create_client(url, anon_key)
     client.postgrest.auth(access_token)
+    client.options.headers["Authorization"] = f"Bearer {access_token}"
+    if hasattr(client.storage, "_client") and hasattr(client.storage._client, "headers"):
+        client.storage._client.headers["Authorization"] = f"Bearer {access_token}"
     return client
 
 
