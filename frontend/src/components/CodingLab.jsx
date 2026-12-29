@@ -75,12 +75,58 @@ export default function CodingLab({ accessToken }) {
     }
   };
 
+  const runPythonInBrowser = async (sourceCode, stdinText) => {
+    if (!window.loadPyodide) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Failed to load browser Python runtime (Pyodide).'));
+        document.head.appendChild(script);
+      });
+    }
+    if (!window._pyodideInstance) {
+      window._pyodideInstance = await window.loadPyodide();
+    }
+    const py = window._pyodideInstance;
+    const escapedCode = JSON.stringify(sourceCode);
+    const escapedInput = JSON.stringify(stdinText);
+    const resultJson = await py.runPythonAsync(`
+import io, sys, json, contextlib
+sys.stdin = io.StringIO(${escapedInput})
+_out = io.StringIO()
+_err = ""
+try:
+    with contextlib.redirect_stdout(_out):
+        exec(${escapedCode}, {})
+except Exception as _e:
+    _err = f"{type(_e).__name__}: {_e}"
+json.dumps({"stdout": _out.getvalue().strip(), "stderr": _err})
+`);
+    return JSON.parse(resultJson);
+  };
+
   const handleRun = async () => {
     if (!activeProblem || running) return;
     setRunning(true);
     setError('');
     setOutput(null);
     try {
+      if (language === 'python') {
+        const { stdout, stderr } = await runPythonInBrowser(code, activeProblem.sample_input);
+        const expected = activeProblem.expected_output;
+        const passed = stdout === expected && !stderr;
+        setOutput({
+          status: passed ? 'passed' : stderr ? 'error' : 'failed',
+          stdout,
+          stderr,
+          expected_output: expected,
+          passed_tests: passed ? 1 : 0,
+          total_tests: 1,
+        });
+        return;
+      }
+
       const res = await runCodingSandbox(accessToken, {
         problem_id: activeProblem.id,
         language,
