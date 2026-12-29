@@ -14,9 +14,11 @@ import {
   HelpCircle,
   Menu,
   MessageSquare,
+  Moon,
   RefreshCw,
   Save,
   Settings,
+  Sun,
   User,
   XCircle,
 } from 'lucide-react';
@@ -53,6 +55,14 @@ export default function DashboardPage() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('ash_theme') || 'dark');
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    localStorage.setItem('ash_theme', next);
+    document.documentElement.dataset.theme = next;
+  };
 
   const [summary, setSummary] = useState({
     stats: EMPTY_STATS,
@@ -169,6 +179,16 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900/80 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              title={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
+            </button>
+
             <div className="flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs">
               <Activity className="h-3.5 w-3.5 text-indigo-400" />
               {health.status === 'ok' ? (
