@@ -20,14 +20,56 @@ RAG_SYSTEM_INSTRUCTION = (
 
 
 def extract_pdf_pages(pdf_bytes: bytes) -> list[tuple[int, str]]:
-    """Extract text from each page of a PDF, preserving 1-indexed page numbers."""
+    """Extract text from each page of a PDF, preserving 1-indexed page numbers.
+    Falls back to Gemini Vision OCR when a PDF is scanned / image-only.
+    """
     reader = PdfReader(BytesIO(pdf_bytes))
     pages: list[tuple[int, str]] = []
     for index, page in enumerate(reader.pages, start=1):
         text = (page.extract_text() or "").strip()
         if text:
             pages.append((index, text))
-    return pages
+
+    if pages:
+        return pages
+
+    # Fallback: Gemini Vision OCR for scanned / image-only PDFs
+    settings = get_settings()
+    if not settings.GEMINI_API_KEY:
+        return []
+
+    try:
+        client = get_gemini_client()
+        response = client.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=[
+                types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
+                (
+                    "Extract all readable text from this scanned PDF. "
+                    "Separate each page with a line containing exactly: ---PAGE X--- "
+                    "where X is the 1-indexed page number. Output only the extracted text."
+                ),
+            ],
+        )
+        raw = (getattr(response, "text", None) or "").strip()
+        if not raw:
+            return []
+
+        import re
+
+        parts = re.split(r"---\s*PAGE\s+(\d+)\s*---", raw, flags=re.IGNORECASE)
+        if len(parts) >= 3:
+            ocr_pages: list[tuple[int, str]] = []
+            for i in range(1, len(parts) - 1, 2):
+                page_num = int(parts[i])
+                content = parts[i + 1].strip()
+                if content:
+                    ocr_pages.append((page_num, content))
+            if ocr_pages:
+                return ocr_pages
+        return [(1, raw)]
+    except Exception:
+        return []
 
 
 def chunk_pages(
