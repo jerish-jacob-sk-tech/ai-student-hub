@@ -95,7 +95,7 @@ def run_code_sandbox(
 ) -> dict[str, Any]:
     """Forward code execution to an external isolated sandbox API (never executes locally)."""
     sandbox_url = os.getenv(
-        "CODE_EXECUTION_API_URL", "https://emkc.org/api/v2/piston/execute"
+        "CODE_EXECUTION_API_URL", "https://wandbox.org/api/compile.json"
     ).strip()
     if not sandbox_url:
         raise HTTPException(
@@ -107,26 +107,47 @@ def run_code_sandbox(
     if not problem:
         raise HTTPException(status_code=404, detail="Problem not found.")
 
-    piston_lang = "c++" if payload.language == "cpp" else payload.language
-
     try:
-        resp = httpx.post(
-            sandbox_url,
-            json={
-                "language": piston_lang,
-                "version": "*",
-                "files": [{"content": payload.code}],
-                "stdin": problem["sample_input"],
-                "run_timeout": 3000,
-                "run_memory_limit": 128000000,
-            },
-            timeout=15.0,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        run_info = data.get("run") or {}
-        actual = str(run_info.get("stdout") or "").strip()
-        stderr = str(run_info.get("stderr") or "").strip()
+        if "wandbox.org" in sandbox_url:
+            wandbox_compilers = {
+                "python": "cpython-3.12.7",
+                "java": "openjdk-jdk-22+36",
+                "c": "gcc-head-c",
+                "cpp": "gcc-head",
+            }
+            resp = httpx.post(
+                sandbox_url,
+                json={
+                    "compiler": wandbox_compilers.get(payload.language, "cpython-3.12.7"),
+                    "code": payload.code,
+                    "stdin": problem["sample_input"],
+                },
+                timeout=20.0,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            actual = str(data.get("program_output") or "").strip()
+            stderr = str(data.get("program_error") or data.get("compiler_error") or "").strip()
+        else:
+            piston_lang = "c++" if payload.language == "cpp" else payload.language
+            resp = httpx.post(
+                sandbox_url,
+                json={
+                    "language": piston_lang,
+                    "version": "*",
+                    "files": [{"content": payload.code}],
+                    "stdin": problem["sample_input"],
+                    "run_timeout": 3000,
+                    "run_memory_limit": 128000000,
+                },
+                timeout=15.0,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            run_info = data.get("run") or {}
+            actual = str(run_info.get("stdout") or "").strip()
+            stderr = str(run_info.get("stderr") or "").strip()
+
         expected = problem["expected_output"]
         passed = actual == expected and not stderr
         return {
