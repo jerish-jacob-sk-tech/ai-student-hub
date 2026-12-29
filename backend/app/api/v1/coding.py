@@ -94,7 +94,9 @@ def run_code_sandbox(
     _current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Forward code execution to an external isolated sandbox API (never executes locally)."""
-    sandbox_url = os.getenv("CODE_EXECUTION_API_URL", "").strip()
+    sandbox_url = os.getenv(
+        "CODE_EXECUTION_API_URL", "https://emkc.org/api/v2/piston/execute"
+    ).strip()
     if not sandbox_url:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -105,17 +107,20 @@ def run_code_sandbox(
     if not problem:
         raise HTTPException(status_code=404, detail="Problem not found.")
 
+    piston_lang = "c++" if payload.language == "cpp" else payload.language
+
     try:
         resp = httpx.post(
             sandbox_url,
             json={
-                "language": payload.language,
+                "language": piston_lang,
+                "version": "*",
                 "files": [{"content": payload.code}],
                 "stdin": problem["sample_input"],
                 "run_timeout": 3000,
                 "run_memory_limit": 128000000,
             },
-            timeout=10.0,
+            timeout=15.0,
         )
         resp.raise_for_status()
         data = resp.json()
