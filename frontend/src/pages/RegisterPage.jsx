@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertCircle, BookOpen, CheckCircle2, UserPlus } from 'lucide-react';
+import StudentCharacter, { getStoredGender, setStoredGender } from '../components/StudentCharacter';
 import { useAuth } from '../context/AuthContext';
 
 export default function RegisterPage() {
   const { user, signUp, authError, clearError, isConfigured } = useAuth();
   const navigate = useNavigate();
 
+  const [gender, setGender] = useState(() => getStoredGender());
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [department, setDepartment] = useState('');
@@ -25,6 +27,7 @@ export default function RegisterPage() {
     setConfirmationMessage('');
     setSubmitting(true);
 
+    setStoredGender(gender);
     const result = await signUp({
       email: email.trim(),
       password,
@@ -47,12 +50,26 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-12 text-slate-100">
       <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-8 shadow-xl">
-        <div className="mb-6 flex items-center gap-3">
-          <BookOpen className="h-7 w-7 text-indigo-400" />
-          <div>
-            <h1 className="text-xl font-bold text-white">Student Registration</h1>
-            <p className="text-xs text-slate-400">Create your AI Student Hub account</p>
+        <div className="mb-4 flex flex-col items-center gap-2 text-center">
+          <div className="inline-flex rounded-full border border-slate-700 bg-slate-950 p-1">
+            <button
+              type="button"
+              onClick={() => { setGender('male'); setStoredGender('male'); }}
+              className={`rounded-full px-3.5 py-1 text-xs font-medium ${gender === 'male' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}
+            >
+              Male
+            </button>
+            <button
+              type="button"
+              onClick={() => { setGender('female'); setStoredGender('female'); }}
+              className={`rounded-full px-3.5 py-1 text-xs font-medium ${gender === 'female' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}
+            >
+              Female
+            </button>
           </div>
+          <StudentCharacter gender={gender} variant="banner" />
+          <h1 className="text-xl font-bold text-white">Student Registration</h1>
+          <p className="text-xs text-slate-400">Create your AI Student Hub account</p>
         </div>
 
         {!isConfigured && (

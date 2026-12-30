@@ -38,6 +38,7 @@ import QuizGenerator from '../components/QuizGenerator';
 import SettingsView from '../components/SettingsView';
 import Sidebar, { NAV_ITEMS } from '../components/Sidebar';
 import StatCard from '../components/StatCard';
+import StudentCharacter, { getStoredGender, setStoredGender } from '../components/StudentCharacter';
 import StudentPlanner from '../components/StudentPlanner';
 import StudyMaterials from '../components/StudyMaterials';
 import { useAuth } from '../context/AuthContext';
@@ -60,7 +61,13 @@ export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
+  const [gender, setGender] = useState(() => getStoredGender(user));
   const [theme, setTheme] = useState(() => localStorage.getItem('ash_theme') || 'dark');
+
+  const handleGenderSwitch = (next) => {
+    setGender(next);
+    setStoredGender(next);
+  };
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -251,7 +258,7 @@ export default function DashboardPage() {
               {avatarUrl ? (
                 <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
               ) : (
-                displayName.slice(0, 2)
+                <StudentCharacter gender={gender} variant="avatar" />
               )}
             </button>
           </div>
@@ -260,24 +267,53 @@ export default function DashboardPage() {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              <section className="rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-950/60 via-slate-900/80 to-slate-950 p-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wider text-indigo-300">
-                      Welcome back
-                    </p>
-                    <h2 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
-                      Hello, {displayName}
-                    </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
-                      {displayDept} · {displayCollege}
-                    </p>
+              <section
+                className={`rounded-3xl border p-6 shadow-sm transition-colors ${
+                  gender === 'female'
+                    ? 'border-[#f4d1be]/60 bg-gradient-to-r from-[#ffe6d5]/20 via-slate-900 to-slate-900'
+                    : 'border-indigo-500/25 bg-gradient-to-r from-indigo-500/10 via-slate-900 to-slate-900'
+                }`}
+              >
+                <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
+                  <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                    <StudentCharacter gender={gender} variant="banner" />
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wider text-indigo-300">
+                        Welcome back
+                      </p>
+                      <h2 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
+                        Hello, {displayName}
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-400">
+                        {displayDept} · {displayCollege}
+                      </p>
+                      <div className="mt-3 inline-flex rounded-full border border-slate-700 bg-slate-950/60 p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => handleGenderSwitch('male')}
+                          className={`rounded-full px-3 py-1 font-medium transition ${
+                            gender === 'male' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+                          }`}
+                        >
+                          Male
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleGenderSwitch('female')}
+                          className={`rounded-full px-3 py-1 font-medium transition ${
+                            gender === 'female' ? 'bg-[#e8849a] text-white' : 'text-slate-400'
+                          }`}
+                        >
+                          Female
+                        </button>
+                      </div>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={loadSummary}
                     disabled={summaryLoading}
-                    className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+                    className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${summaryLoading ? 'animate-spin' : ''}`} />
                     Refresh Data
