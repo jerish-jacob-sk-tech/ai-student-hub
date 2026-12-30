@@ -24,7 +24,7 @@ export default function StudentCharacter({ gender = 'male', variant = 'hero', cl
     return (
       <svg
         viewBox="0 0 180 180"
-        className={`${sizeClass} select-none drop-shadow-md ${className}`}
+        className={`${sizeClass} clay-float select-none drop-shadow-lg ${className}`}
         role="img"
         aria-label="Female student character"
       >
@@ -84,7 +84,7 @@ export default function StudentCharacter({ gender = 'male', variant = 'hero', cl
   return (
     <svg
       viewBox="0 0 180 180"
-      className={`${sizeClass} select-none drop-shadow-md ${className}`}
+      className={`${sizeClass} clay-float select-none drop-shadow-lg ${className}`}
       role="img"
       aria-label="Male student character"
     >
