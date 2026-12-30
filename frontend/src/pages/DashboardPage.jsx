@@ -270,8 +270,8 @@ export default function DashboardPage() {
               <section
                 className={`rounded-3xl border p-6 shadow-sm transition-colors ${
                   gender === 'female'
-                    ? 'border-[#f4d1be]/60 bg-gradient-to-r from-[#ffe6d5]/20 via-slate-900 to-slate-900'
-                    : 'border-indigo-500/25 bg-gradient-to-r from-indigo-500/10 via-slate-900 to-slate-900'
+                    ? 'hero-banner-female border-[#f4d1be]/70'
+                    : 'hero-banner-male border-[#c3d8f7]/70'
                 }`}
               >
                 <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">

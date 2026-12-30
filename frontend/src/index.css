@@ -140,6 +140,33 @@ body {
   background-color: #ebdfd1 !important;
 }
 
+/* Remove ugly dark hovers in Light Theme */
+[data-theme="light"] .hover\:bg-slate-800:hover,
+[data-theme="light"] .hover\:bg-slate-800\/70:hover,
+[data-theme="light"] .hover\:bg-slate-900:hover,
+[data-theme="light"] .hover\:bg-slate-900\/90:hover,
+[data-theme="light"] .hover\:bg-slate-700:hover {
+  background-color: #f3e4d5 !important;
+}
+
+[data-theme="light"] .hover\:text-white:hover {
+  color: #3b2f26 !important;
+}
+
+/* Colorful pastel hero welcome banners */
+.hero-banner-female {
+  background: linear-gradient(120deg, #ffe0cf 0%, #fff0e5 55%, #dceee3 100%);
+}
+.hero-banner-male {
+  background: linear-gradient(120deg, #d8e8ff 0%, #eef5ff 55%, #dcf0e8 100%);
+}
+[data-theme="dark"] .hero-banner-female {
+  background: linear-gradient(120deg, #3a2626 0%, #242026 55%, #1d2a26 100%);
+}
+[data-theme="dark"] .hero-banner-male {
+  background: linear-gradient(120deg, #1b2a4a 0%, #1c202c 55%, #1b2b29 100%);
+}
+
 [data-theme="light"] .border-slate-800,
 [data-theme="light"] .border-slate-800\/80,
 [data-theme="light"] .border-slate-800\/70,
